@@ -1,5 +1,5 @@
 cat << 'EOF' > README.md
-# Secure User Authentication (PRODIGY_FS_01)
+# Secure User Authentication (PRODIGY_Task_01)
 
 A hardened full-stack authentication system built with Node.js, Express, SQLite, and vanilla HTML/CSS/JS.
 
