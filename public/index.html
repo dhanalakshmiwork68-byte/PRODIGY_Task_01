@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VaultAuth — Secure User Authentication</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #f1f5f9;
+            --surface: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --accent: #0d9488;
+            --accent-dark: #0f766e;
+            --accent-soft: #f0fdfa;
+            --border: #e2e8f0;
+            --success: #059669;
+            --success-bg: #ecfdf5;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-page);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(14, 165, 233, 0.08) 0px, transparent 50%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        /* ==================== AUTH SPLIT SHELL ==================== */
+        .auth-shell {
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            width: 100%;
+            max-width: 960px;
+            background: var(--surface);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.05);
+            animation: fadeUp 0.45s ease-out;
+        }
+
+        /* Left Visual Panel */
+        .brand-panel {
+            background: linear-gradient(155deg, #134e4a 0%, #0f766e 55%, #14b8a6 100%);
+            color: #ffffff;
+            padding: 3rem 2.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .brand-panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+            background-size: 22px 22px;
+            pointer-events: none;
+        }
+
+        .brand-panel::after {
+            content: "";
+            position: absolute;
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 70%);
+            bottom: -100px;
+            right: -80px;
+            pointer-events: none;
+        }
+
+        .brand-top, .brand-features, .brand-footer {
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            margin-bottom: 2.5rem;
+        }
+
+        .logo-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .brand-headline {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.03em;
+            margin-bottom: 1rem;
+        }
+
+        .brand-subtext {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.85);
+            max-width: 340px;
+        }
+
+        .brand-features {
+            margin: 2.25rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(8px);
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .feature-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-footer {
+            font-size: 0.78rem;
+            color: rgba(255, 255, 255, 0.7);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+        }
+
+        /* Right Form Panel */
+        .form-panel {
+            padding: 3rem 2.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .segmented-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 1.75rem;
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            padding: 10px;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--surface);
+            color: var(--text-primary);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+
+        .form-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+        }
+
+        .form-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .field {
+            margin-bottom: 1.15rem;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 6px;
+            letter-spacing: 0.01em;
+        }
+
+        .input-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            color: var(--text-muted);
+            pointer-events: none;
+            display: flex;
+        }
+
+        .input-box input {
+            width: 100%;
+            padding: 12px 14px 12px 42px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            background: #ffffff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-box input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+        }
+
+        .toggle-pwd {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 6px;
+        }
+
+        .toggle-pwd:hover {
+            background: #f1f5f9;
+            color: var(--text-primary);
+        }
+
+        /* Password Strength Bar */
+        .strength-meter {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .strength-bars {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            flex: 1;
+        }
+
+        .strength-bar {
+            height: 4px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            transition: background 0.25s ease;
+        }
+
+        .strength-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            min-width: 48px;
+            text-align: right;
+        }
+
+        /* Clickable Role Cards */
+        .role-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .role-card {
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #ffffff;
+        }
+
+        .role-card:hover {
+            border-color: #93c5fd;
+            background: #f8fafc;
+        }
+
+        .role-card.selected {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .role-card-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .role-card-desc {
+            font-size: 0.73rem;
+            color: var(--text-secondary);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 13px;
+            margin-top: 8px;
+            border: none;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .submit-btn:hover {
+            background: var(--accent-dark);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
+        }
+
+        .submit-btn:active {
+            transform: scale(0.99);
+        }
+
+        /* Alert Banner */
+        .alert {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .alert.show { display: flex; }
+        .alert.success { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+        .alert.error { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+        /* ==================== PROTECTED DASHBOARD ==================== */
+        .dashboard-shell {
+            width: 100%;
+            max-width: 820px;
+            background: var(--surface);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.05);
+            animation: fadeUp 0.4s ease-out;
+        }
+
+        .dash-topbar {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #f8fafc;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #0d9488, #14b8a6);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+        }
+
+        .user-meta h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-meta p {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        .role-pill {
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .role-pill.admin {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .signout-btn {
+            padding: 9px 16px;
+            border-radius: 9px;
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: var(--danger);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .signout-btn:hover {
+            background: #fee2e2;
+        }
+
+        .dash-body {
+            padding: 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 1.75rem;
+        }
+
+        .stat-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.15rem;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .panel-section {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .panel-header h4 {
+            font-size: 0.92rem;
+            font-weight: 700;
+        }
+
+        .copy-btn {
+            background: #f1f5f9;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 5px 10px;
+            border-radius: 7px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .copy-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .token-box {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: 8px;
+            color: #334155;
+            word-break: break-all;
+            line-height: 1.5;
+        }
+
+        .action-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .action-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .test-admin-btn {
+            padding: 10px 18px;
+            border-radius: 9px;
+            border: none;
+            background: var(--text-primary);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .test-admin-btn:hover {
+            opacity: 0.9;
+        }
+
+        .hidden { display: none !important; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @media (max-width: 780px) {
+            .auth-shell { grid-template-columns: 1fr; }
+            .brand-panel { padding: 2rem; }
+            .brand-features { display: none; }
+            .form-panel { padding: 2rem; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ==================== AUTHENTICATION VIEW ==================== -->
+<div class="auth-shell" id="auth-view">
+    <div class="brand-panel">
+        <div class="brand-top">
+            <div class="logo-row">
+                <div class="logo-mark">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </div>
+                VaultAuth
+            </div>
+            <h1 class="brand-headline">Security built from the ground up.</h1>
+            <p class="brand-subtext">Full-stack authentication powered by Bcrypt password hashing, signed JWT sessions, and role-based route protection.</p>
+        </div>
+
+        <div class="brand-features">
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                </div>
+                One-way Bcrypt salted password encryption
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="7.5" cy="15.5" r="5.5"></circle>
+                        <path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"></path>
+                    </svg>
+                </div>
+                Stateless JSON Web Token (JWT) verification
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                </div>
+                Granular Role-Based Access Control (RBAC)
+            </div>
+        </div>
+
+        <div class="brand-footer">
+            <span class="status-dot"></span>
+            SQLite Database Connected &bull; Local Auth Server
+        </div>
+    </div>
+
+    <div class="form-panel">
+        <div class="segmented-tabs">
+            <button type="button" class="tab-btn active" id="tab-login" onclick="setMode(false)">Sign In</button>
+            <button type="button" class="tab-btn" id="tab-register" onclick="setMode(true)">Create Account</button>
+        </div>
+
+        <h2 class="form-title" id="form-title">Welcome back</h2>
+        <p class="form-subtitle" id="form-subtitle">Enter your credentials to access your dashboard.</p>
+
+        <div class="field">
+            <label for="username">Username</label>
+            <div class="input-box">
+                <span class="input-icon">
+                    <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </span>
+                <input type="text" id="username" placeholder="e.g. Dhana" autocomplete="username">
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="password">Password</label>
+            <div class="input-box">
+                <span class="input-icon">
+                    <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </span>
+                <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" oninput="updateStrength()">
+                <button type="button" class="toggle-pwd" onclick="togglePassword()">Show</button>
+            </div>
+            <div class="strength-meter hidden" id="strength-meter">
+                <div class="strength-bars">
+                    <div class="strength-bar" id="bar-1"></div>
+                    <div class="strength-bar" id="bar-2"></div>
+                    <div class="strength-bar" id="bar-3"></div>
+                </div>
+                <span class="strength-label" id="strength-label">Weak</span>
+            </div>
+        </div>
+
+        <div class="field hidden" id="role-field">
+            <label>Select Account Role</label>
+            <div class="role-grid">
+                <div class="role-card selected" id="role-user" onclick="selectRole('user')">
+                    <div class="role-card-title">Standard User</div>
+                    <div class="role-card-desc">Dashboard access only</div>
+                </div>
+                <div class="role-card" id="role-admin" onclick="selectRole('admin')">
+                    <div class="role-card-title">Administrator</div>
+                    <div class="role-card-desc">Full admin panel access</div>
+                </div>
+            </div>
+        </div>
+
+        <button class="submit-btn" id="submit-btn" onclick="handleAuth()">Sign In</button>
+        <div class="alert" id="auth-alert"></div>
+    </div>
+</div>
+
+<!-- ==================== PROTECTED DASHBOARD VIEW ==================== -->
+<div class="dashboard-shell hidden" id="dashboard-view">
+    <div class="dash-topbar">
+        <div class="user-profile">
+            <div class="avatar" id="user-avatar">U</div>
+            <div class="user-meta">
+                <h3>
+                    <span id="dash-username">User</span>
+                    <span class="role-pill" id="dash-role-pill">USER</span>
+                </h3>
+                <p id="dash-welcome">Authenticated session active</p>
+            </div>
+        </div>
+        <button class="signout-btn" onclick="logout()">Sign Out</button>
+    </div>
+
+    <div class="dash-body">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Session Status</div>
+                <div class="stat-value">
+                    <span class="status-dot"></span> Verified
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Auth Protocol</div>
+                <div class="stat-value">JWT (HS256)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Database</div>
+                <div class="stat-value">SQLite Persistent</div>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-header">
+                <h4>Active JWT Session Token</h4>
+                <button class="copy-btn" id="copy-token-btn" onclick="copyToken()">Copy Token</button>
+            </div>
+            <div class="token-box" id="token-preview"></div>
+        </div>
+
+        <div class="panel-section">
+            <div class="action-row">
+                <div>
+                    <h4 style="font-size: 0.92rem; margin-bottom: 4px;">Role-Based Access Control Test</h4>
+                    <p class="action-desc">Verify server-side middleware protection on the restricted <code>/admin</code> route.</p>
+                </div>
+                <button class="test-admin-btn" onclick="testAdminRoute()">Test /admin Route</button>
+            </div>
+            <div class="alert" id="dash-alert"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isRegisterMode = false;
+    let selectedRole = 'user';
+
+    function setMode(register) {
+        isRegisterMode = register;
+        document.getElementById('tab-login').classList.toggle('active', !register);
+        document.getElementById('tab-register').classList.toggle('active', register);
+        document.getElementById('form-title').innerText = register ? 'Create your account' : 'Welcome back';
+        document.getElementById('form-subtitle').innerText = register
+            ? 'Your password will be securely hashed with Bcrypt.'
+            : 'Enter your credentials to access your dashboard.';
+        document.getElementById('submit-btn').innerText = register ? 'Create Account' : 'Sign In';
+        document.getElementById('role-field').classList.toggle('hidden', !register);
+        document.getElementById('strength-meter').classList.toggle('hidden', !register);
+        hideAlert('auth-alert');
+        if (register) updateStrength();
+    }
+
+    function selectRole(role) {
+        selectedRole = role;
+        document.getElementById('role-user').classList.toggle('selected', role === 'user');
+        document.getElementById('role-admin').classList.toggle('selected', role === 'admin');
+    }
+
+    function togglePassword() {
+        const input = document.getElementById('password');
+        const btn = document.querySelector('.toggle-pwd');
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.innerText = 'Hide';
+        } else {
+            input.type = 'password';
+            btn.innerText = 'Show';
+        }
+    }
+
+    function updateStrength() {
+        if (!isRegisterMode) return;
+        const val = document.getElementById('password').value;
+        const b1 = document.getElementById('bar-1');
+        const b2 = document.getElementById('bar-2');
+        const b3 = document.getElementById('bar-3');
+        const label = document.getElementById('strength-label');
+
+        [b1, b2, b3].forEach(b => b.style.background = '#e2e8f0');
+
+        if (!val) {
+            label.innerText = 'Empty';
+            label.style.color = '#94a3b8';
+            return;
+        }
+
+        let score = 1;
+        if (val.length >= 6 && /[0-9]/.test(val)) score = 2;
+        if (val.length >= 8 && /[A-Z]/.test(val) && /[0-9]/.test(val)) score = 3;
+
+        if (score === 1) {
+            b1.style.background = '#ef4444';
+            label.innerText = 'Weak';
+            label.style.color = '#dc2626';
+        } else if (score === 2) {
+            b1.style.background = '#f59e0b';
+            b2.style.background = '#f59e0b';
+            label.innerText = 'Good';
+            label.style.color = '#d97706';
+        } else {
+            b1.style.background = '#10b981';
+            b2.style.background = '#10b981';
+            b3.style.background = '#10b981';
+            label.innerText = 'Strong';
+            label.style.color = '#059669';
+        }
+    }
+
+    function showAlert(id, text, isError = false) {
+        const el = document.getElementById(id);
+        el.innerText = text;
+        el.className = 'alert show ' + (isError ? 'error' : 'success');
+    }
+
+    function hideAlert(id) {
+        document.getElementById(id).className = 'alert';
+    }
+
+    async function handleAuth() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+
+        if (!username || !password) {
+            return showAlert('auth-alert', 'Please enter both a username and password.', true);
+        }
+
+        const endpoint = isRegisterMode ? '/register' : '/login';
+        const payload = isRegisterMode
+            ? { username, password, role: selectedRole }
+            : { username, password };
+
+        try {
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                return showAlert('auth-alert', data.message, true);
+            }
+
+            if (isRegisterMode) {
+                setMode(false);
+                showAlert('auth-alert', 'Account created successfully! Please sign in.', false);
+            } else {
+                localStorage.setItem('token', data.token);
+                loadDashboard();
+            }
+        } catch (err) {
+            showAlert('auth-alert', 'Cannot reach server. Is node server.js running?', true);
+        }
+    }
+
+    async function loadDashboard() {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        try {
+            const res = await fetch('/dashboard', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                logout();
+                return showAlert('auth-alert', 'Session expired. Please sign in again.', true);
+            }
+
+            // Decode JWT payload for display
+            const payload = JSON.parse(atob(token.split('.')[1]));
+
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+
+            document.getElementById('user-avatar').innerText = payload.username.charAt(0);
+            document.getElementById('dash-username').innerText = payload.username;
+            document.getElementById('dash-welcome').innerText = data.message;
+
+            const pill = document.getElementById('dash-role-pill');
+            pill.innerText = data.yourRole;
+            pill.className = 'role-pill' + (data.yourRole === 'admin' ? ' admin' : '');
+
+            document.getElementById('token-preview').innerText = token;
+            hideAlert('dash-alert');
+        } catch (err) {
+            showAlert('auth-alert', 'Error loading dashboard.', true);
+        }
+    }
+
+    async function testAdminRoute() {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/admin', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        showAlert('dash-alert', data.message, !res.ok);
+    }
+
+    function copyToken() {
+        const token = localStorage.getItem('token');
+        navigator.clipboard.writeText(token);
+        const btn = document.getElementById('copy-token-btn');
+        btn.innerText = 'Copied!';
+        setTimeout(() => btn.innerText = 'Copy Token', 1500);
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        document.getElementById('dashboard-view').classList.add('hidden');
+        document.getElementById('auth-view').classList.remove('hidden');
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        showAlert('auth-alert', 'You have been signed out.', false);
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !document.getElementById('auth-view').classList.contains('hidden')) {
+            handleAuth();
+        }
+    });
+
+    if (localStorage.getItem('token')) {
+        loadDashboard();
+    }
+</script>
+
+</body>
+</html>
