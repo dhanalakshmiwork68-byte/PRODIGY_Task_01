@@ -20,8 +20,6 @@
             --success-bg: #ecfdf5;
             --danger: #dc2626;
             --danger-bg: #fef2f2;
-            --warning: #d97706;
-            --warning-bg: #fffbeb;
         }
 
         * {
@@ -34,8 +32,8 @@
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             background-color: var(--bg-page);
             background-image:
-                radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(14, 165, 233, 0.08) 0px, transparent 50%);
+                radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.09) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(20, 184, 166, 0.09) 0px, transparent 50%);
             color: var(--text-primary);
             min-height: 100vh;
             display: flex;
@@ -44,7 +42,6 @@
             padding: 24px;
         }
 
-        /* ==================== AUTH SPLIT SHELL ==================== */
         .auth-shell {
             display: grid;
             grid-template-columns: 1.05fr 1fr;
@@ -57,7 +54,6 @@
             animation: fadeUp 0.45s ease-out;
         }
 
-        /* Left Visual Panel */
         .brand-panel {
             background: linear-gradient(155deg, #134e4a 0%, #0f766e 55%, #14b8a6 100%);
             color: #ffffff;
@@ -110,7 +106,6 @@
             height: 38px;
             border-radius: 10px;
             background: rgba(255, 255, 255, 0.18);
-            backdrop-filter: blur(8px);
             border: 1px solid rgba(255, 255, 255, 0.25);
             display: flex;
             align-items: center;
@@ -128,7 +123,7 @@
         .brand-subtext {
             font-size: 0.95rem;
             line-height: 1.6;
-            color: rgba(255, 255, 255, 0.85);
+            color: rgba(255, 255, 255, 0.88);
             max-width: 340px;
         }
 
@@ -136,25 +131,24 @@
             margin: 2.25rem 0;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
         }
 
         .feature-item {
             display: flex;
             align-items: center;
             gap: 12px;
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            backdrop-filter: blur(8px);
-            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 11px 14px;
             border-radius: 12px;
-            font-size: 0.875rem;
+            font-size: 0.86rem;
             font-weight: 500;
         }
 
         .feature-icon {
-            width: 30px;
-            height: 30px;
+            width: 28px;
+            height: 28px;
             border-radius: 8px;
             background: rgba(255, 255, 255, 0.2);
             display: flex;
@@ -165,7 +159,7 @@
 
         .brand-footer {
             font-size: 0.78rem;
-            color: rgba(255, 255, 255, 0.7);
+            color: rgba(255, 255, 255, 0.78);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -179,7 +173,6 @@
             box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
         }
 
-        /* Right Form Panel */
         .form-panel {
             padding: 3rem 2.75rem;
             display: flex;
@@ -229,7 +222,7 @@
         }
 
         .field {
-            margin-bottom: 1.15rem;
+            margin-bottom: 1.1rem;
         }
 
         .field label {
@@ -238,7 +231,6 @@
             font-weight: 700;
             color: #334155;
             margin-bottom: 6px;
-            letter-spacing: 0.01em;
         }
 
         .input-box {
@@ -270,7 +262,7 @@
         .input-box input:focus {
             outline: none;
             border-color: var(--accent);
-            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+            box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.14);
         }
 
         .toggle-pwd {
@@ -291,7 +283,13 @@
             color: var(--text-primary);
         }
 
-        /* Password Strength Bar */
+        .hint-text {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
         .strength-meter {
             margin-top: 8px;
             display: flex;
@@ -321,49 +319,21 @@
             text-align: right;
         }
 
-        /* Clickable Role Cards */
-        .role-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .role-card {
-            border: 1.5px solid var(--border);
-            border-radius: 10px;
-            padding: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            background: #ffffff;
-        }
-
-        .role-card:hover {
-            border-color: #93c5fd;
-            background: #f8fafc;
-        }
-
-        .role-card.selected {
-            border-color: var(--accent);
+        .security-note {
             background: var(--accent-soft);
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-        }
-
-        .role-card-title {
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin-bottom: 2px;
-        }
-
-        .role-card-desc {
-            font-size: 0.73rem;
-            color: var(--text-secondary);
+            border: 1px solid #99f6e4;
+            color: #115e59;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            line-height: 1.45;
+            margin-bottom: 1rem;
         }
 
         .submit-btn {
             width: 100%;
             padding: 13px;
-            margin-top: 8px;
+            margin-top: 4px;
             border: none;
             border-radius: 10px;
             background: var(--accent);
@@ -373,29 +343,26 @@
             font-weight: 700;
             cursor: pointer;
             transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
         }
 
         .submit-btn:hover {
             background: var(--accent-dark);
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
         }
 
         .submit-btn:active {
             transform: scale(0.99);
         }
 
-        /* Alert Banner */
         .alert {
             margin-top: 14px;
             padding: 12px 14px;
             border-radius: 10px;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 600;
             display: none;
             align-items: center;
             gap: 8px;
-            animation: fadeIn 0.2s ease;
         }
 
         .alert.show { display: flex; }
@@ -464,8 +431,8 @@
             letter-spacing: 0.05em;
             padding: 3px 10px;
             border-radius: 999px;
-            background: #dbeafe;
-            color: #1e40af;
+            background: #ccfbf1;
+            color: #115e59;
         }
 
         .role-pill.admin {
@@ -498,7 +465,7 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 14px;
-            margin-bottom: 1.75rem;
+            margin-bottom: 1.5rem;
         }
 
         .stat-card {
@@ -509,7 +476,7 @@
         }
 
         .stat-label {
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -518,7 +485,7 @@
         }
 
         .stat-value {
-            font-size: 1rem;
+            font-size: 0.96rem;
             font-weight: 700;
             color: var(--text-primary);
             display: flex;
@@ -533,34 +500,13 @@
             margin-bottom: 1.25rem;
         }
 
-        .panel-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 10px;
-        }
-
-        .panel-header h4 {
+        .panel-section h4 {
             font-size: 0.92rem;
             font-weight: 700;
+            margin-bottom: 6px;
         }
 
-        .copy-btn {
-            background: #f1f5f9;
-            border: 1px solid var(--border);
-            color: var(--text-primary);
-            padding: 5px 10px;
-            border-radius: 7px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .copy-btn:hover {
-            background: #e2e8f0;
-        }
-
-        .token-box {
+        .session-meta {
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.78rem;
             background: #f8fafc;
@@ -568,8 +514,7 @@
             padding: 10px 12px;
             border-radius: 8px;
             color: #334155;
-            word-break: break-all;
-            line-height: 1.5;
+            line-height: 1.6;
         }
 
         .action-row {
@@ -581,11 +526,11 @@
         }
 
         .action-desc {
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             color: var(--text-secondary);
         }
 
-        .test-admin-btn {
+        .action-btn {
             padding: 10px 18px;
             border-radius: 9px;
             border: none;
@@ -595,11 +540,35 @@
             font-size: 0.85rem;
             font-weight: 700;
             cursor: pointer;
-            transition: opacity 0.2s;
         }
 
-        .test-admin-btn:hover {
-            opacity: 0.9;
+        .action-btn:hover { opacity: 0.9; }
+
+        .promote-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .promote-form input {
+            flex: 1;
+            padding: 9px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 0.88rem;
+        }
+
+        .promote-btn {
+            padding: 9px 16px;
+            border-radius: 9px;
+            border: none;
+            background: var(--accent);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         .hidden { display: none !important; }
@@ -607,11 +576,6 @@
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(14px); }
             to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
         }
 
         @media (max-width: 780px) {
@@ -638,8 +602,8 @@
                 </div>
                 VaultAuth
             </div>
-            <h1 class="brand-headline">Security built from the ground up.</h1>
-            <p class="brand-subtext">Full-stack authentication powered by Bcrypt password hashing, signed JWT sessions, and role-based route protection.</p>
+            <h1 class="brand-headline">Security hardened from the ground up.</h1>
+            <p class="brand-subtext">Full-stack authentication with Bcrypt hashing, HttpOnly JWT cookies, server-side logout revocation, and strict RBAC.</p>
         </div>
 
         <div class="brand-features">
@@ -649,7 +613,7 @@
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                     </svg>
                 </div>
-                One-way Bcrypt salted password encryption
+                Bcrypt (12 rounds) + strict input validation
             </div>
             <div class="feature-item">
                 <div class="feature-icon">
@@ -658,23 +622,22 @@
                         <path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"></path>
                     </svg>
                 </div>
-                Stateless JSON Web Token (JWT) verification
+                HttpOnly JWT cookies &amp; logout token blocklist
             </div>
             <div class="feature-item">
                 <div class="feature-icon">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                         <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
                     </svg>
                 </div>
-                Granular Role-Based Access Control (RBAC)
+                Server-enforced RBAC &amp; login rate limiting
             </div>
         </div>
 
         <div class="brand-footer">
             <span class="status-dot"></span>
-            SQLite Database Connected &bull; Local Auth Server
+            SQLite Persistence &bull; Rate-Limited Auth Server
         </div>
     </div>
 
@@ -696,8 +659,9 @@
                         <circle cx="12" cy="7" r="4"></circle>
                     </svg>
                 </span>
-                <input type="text" id="username" placeholder="e.g. Dhana" autocomplete="username">
+                <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
             </div>
+            <p class="hint-text hidden" id="username-hint">3–20 characters: letters, numbers, and underscores only.</p>
         </div>
 
         <div class="field">
@@ -720,20 +684,11 @@
                 </div>
                 <span class="strength-label" id="strength-label">Weak</span>
             </div>
+            <p class="hint-text hidden" id="password-hint">Min 8 characters with at least 1 uppercase, 1 lowercase, and 1 number.</p>
         </div>
 
-        <div class="field hidden" id="role-field">
-            <label>Select Account Role</label>
-            <div class="role-grid">
-                <div class="role-card selected" id="role-user" onclick="selectRole('user')">
-                    <div class="role-card-title">Standard User</div>
-                    <div class="role-card-desc">Dashboard access only</div>
-                </div>
-                <div class="role-card" id="role-admin" onclick="selectRole('admin')">
-                    <div class="role-card-title">Administrator</div>
-                    <div class="role-card-desc">Full admin panel access</div>
-                </div>
-            </div>
+        <div class="security-note hidden" id="role-security-note">
+            New registrations are automatically assigned the <strong>Standard User</strong> role. Existing administrators can promote accounts after login.
         </div>
 
         <button class="submit-btn" id="submit-btn" onclick="handleAuth()">Sign In</button>
@@ -751,7 +706,7 @@
                     <span id="dash-username">User</span>
                     <span class="role-pill" id="dash-role-pill">USER</span>
                 </h3>
-                <p id="dash-welcome">Authenticated session active</p>
+                <p id="dash-welcome">Authenticated HttpOnly session active</p>
             </div>
         </div>
         <button class="signout-btn" onclick="logout()">Sign Out</button>
@@ -760,14 +715,14 @@
     <div class="dash-body">
         <div class="stats-grid">
             <div class="stat-card">
-                <div class="stat-label">Session Status</div>
+                <div class="stat-label">Session Storage</div>
                 <div class="stat-value">
-                    <span class="status-dot"></span> Verified
+                    <span class="status-dot"></span> HttpOnly Cookie
                 </div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">Auth Protocol</div>
-                <div class="stat-value">JWT (HS256)</div>
+                <div class="stat-label">Token Revocation</div>
+                <div class="stat-value">JTI Blocklist Active</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Database</div>
@@ -776,29 +731,39 @@
         </div>
 
         <div class="panel-section">
-            <div class="panel-header">
-                <h4>Active JWT Session Token</h4>
-                <button class="copy-btn" id="copy-token-btn" onclick="copyToken()">Copy Token</button>
-            </div>
-            <div class="token-box" id="token-preview"></div>
+            <h4>Active Session Metadata</h4>
+            <div class="session-meta" id="session-meta"></div>
         </div>
 
         <div class="panel-section">
             <div class="action-row">
                 <div>
-                    <h4 style="font-size: 0.92rem; margin-bottom: 4px;">Role-Based Access Control Test</h4>
+                    <h4>Role-Based Access Control Test</h4>
                     <p class="action-desc">Verify server-side middleware protection on the restricted <code>/admin</code> route.</p>
                 </div>
-                <button class="test-admin-btn" onclick="testAdminRoute()">Test /admin Route</button>
+                <button class="action-btn" onclick="testAdminRoute()">Test /admin Route</button>
             </div>
             <div class="alert" id="dash-alert"></div>
+        </div>
+
+        <!-- Visible only when logged in as an Administrator -->
+        <div class="panel-section hidden" id="admin-promote-panel">
+            <h4>Administrator Controls — Promote User</h4>
+            <p class="action-desc">Grant administrator privileges to an existing Standard User account.</p>
+            <div class="promote-form">
+                <input type="text" id="promote-username" placeholder="Enter username to promote">
+                <button class="promote-btn" onclick="promoteUser()">Promote to Admin</button>
+            </div>
+            <div class="alert" id="promote-alert"></div>
         </div>
     </div>
 </div>
 
 <script>
     let isRegisterMode = false;
-    let selectedRole = 'user';
+
+    const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
+    const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/;
 
     function setMode(register) {
         isRegisterMode = register;
@@ -806,19 +771,17 @@
         document.getElementById('tab-register').classList.toggle('active', register);
         document.getElementById('form-title').innerText = register ? 'Create your account' : 'Welcome back';
         document.getElementById('form-subtitle').innerText = register
-            ? 'Your password will be securely hashed with Bcrypt.'
+            ? 'Credentials are validated and hashed with Bcrypt.'
             : 'Enter your credentials to access your dashboard.';
         document.getElementById('submit-btn').innerText = register ? 'Create Account' : 'Sign In';
-        document.getElementById('role-field').classList.toggle('hidden', !register);
+
+        document.getElementById('username-hint').classList.toggle('hidden', !register);
+        document.getElementById('password-hint').classList.toggle('hidden', !register);
         document.getElementById('strength-meter').classList.toggle('hidden', !register);
+        document.getElementById('role-security-note').classList.toggle('hidden', !register);
+
         hideAlert('auth-alert');
         if (register) updateStrength();
-    }
-
-    function selectRole(role) {
-        selectedRole = role;
-        document.getElementById('role-user').classList.toggle('selected', role === 'user');
-        document.getElementById('role-admin').classList.toggle('selected', role === 'admin');
     }
 
     function togglePassword() {
@@ -850,8 +813,8 @@
         }
 
         let score = 1;
-        if (val.length >= 6 && /[0-9]/.test(val)) score = 2;
-        if (val.length >= 8 && /[A-Z]/.test(val) && /[0-9]/.test(val)) score = 3;
+        if (val.length >= 8 && (/[A-Z]/.test(val) || /[0-9]/.test(val))) score = 2;
+        if (PASSWORD_REGEX.test(val)) score = 3;
 
         if (score === 1) {
             b1.style.background = '#ef4444';
@@ -860,7 +823,7 @@
         } else if (score === 2) {
             b1.style.background = '#f59e0b';
             b2.style.background = '#f59e0b';
-            label.innerText = 'Good';
+            label.innerText = 'Fair';
             label.style.color = '#d97706';
         } else {
             b1.style.background = '#10b981';
@@ -883,22 +846,29 @@
 
     async function handleAuth() {
         const username = document.getElementById('username').value.trim();
-        const password = document.getElementById('password').value.trim();
+        const password = document.getElementById('password').value;
 
         if (!username || !password) {
-            return showAlert('auth-alert', 'Please enter both a username and password.', true);
+            return showAlert('auth-alert', 'Please enter both username and password.', true);
+        }
+
+        if (isRegisterMode) {
+            if (!USERNAME_REGEX.test(username)) {
+                return showAlert('auth-alert', 'Username must be 3–20 letters, numbers, or underscores.', true);
+            }
+            if (!PASSWORD_REGEX.test(password)) {
+                return showAlert('auth-alert', 'Password must be 8+ chars with uppercase, lowercase, and a number.', true);
+            }
         }
 
         const endpoint = isRegisterMode ? '/register' : '/login';
-        const payload = isRegisterMode
-            ? { username, password, role: selectedRole }
-            : { username, password };
 
         try {
             const res = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                credentials: 'same-origin',
+                body: JSON.stringify({ username, password })
             });
             const data = await res.json();
 
@@ -908,76 +878,78 @@
 
             if (isRegisterMode) {
                 setMode(false);
-                showAlert('auth-alert', 'Account created successfully! Please sign in.', false);
+                showAlert('auth-alert', data.message, false);
             } else {
-                localStorage.setItem('token', data.token);
                 loadDashboard();
             }
         } catch (err) {
-            showAlert('auth-alert', 'Cannot reach server. Is node server.js running?', true);
+            showAlert('auth-alert', 'Cannot reach server. Ensure node server.js is running.', true);
         }
     }
 
-    async function loadDashboard() {
-        const token = localStorage.getItem('token');
-        if (!token) return;
-
+    async function loadDashboard(silent = false) {
         try {
-            const res = await fetch('/dashboard', {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
+            const res = await fetch('/dashboard', { credentials: 'same-origin' });
             const data = await res.json();
 
             if (!res.ok) {
-                logout();
-                return showAlert('auth-alert', 'Session expired. Please sign in again.', true);
+                if (!silent) showAlert('auth-alert', data.message, true);
+                return;
             }
-
-            // Decode JWT payload for display
-            const payload = JSON.parse(atob(token.split('.')[1]));
 
             document.getElementById('auth-view').classList.add('hidden');
             document.getElementById('dashboard-view').classList.remove('hidden');
 
-            document.getElementById('user-avatar').innerText = payload.username.charAt(0);
-            document.getElementById('dash-username').innerText = payload.username;
+            document.getElementById('user-avatar').innerText = data.username.charAt(0);
+            document.getElementById('dash-username').innerText = data.username;
             document.getElementById('dash-welcome').innerText = data.message;
 
             const pill = document.getElementById('dash-role-pill');
             pill.innerText = data.yourRole;
             pill.className = 'role-pill' + (data.yourRole === 'admin' ? ' admin' : '');
 
-            document.getElementById('token-preview').innerText = token;
+            const expiryDate = new Date(data.expiresAt * 1000).toLocaleTimeString();
+            document.getElementById('session-meta').innerText =
+                `Session ID (jti): ${data.sessionId}\nRole Claim:       ${data.yourRole}\nToken Expires At: ${expiryDate} (HttpOnly Cookie)`;
+
+            document.getElementById('admin-promote-panel').classList.toggle('hidden', data.yourRole !== 'admin');
             hideAlert('dash-alert');
+            hideAlert('promote-alert');
         } catch (err) {
-            showAlert('auth-alert', 'Error loading dashboard.', true);
+            if (!silent) showAlert('auth-alert', 'Error loading dashboard.', true);
         }
     }
 
     async function testAdminRoute() {
-        const token = localStorage.getItem('token');
-        const res = await fetch('/admin', {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
+        const res = await fetch('/admin', { credentials: 'same-origin' });
         const data = await res.json();
         showAlert('dash-alert', data.message, !res.ok);
     }
 
-    function copyToken() {
-        const token = localStorage.getItem('token');
-        navigator.clipboard.writeText(token);
-        const btn = document.getElementById('copy-token-btn');
-        btn.innerText = 'Copied!';
-        setTimeout(() => btn.innerText = 'Copy Token', 1500);
+    async function promoteUser() {
+        const targetUsername = document.getElementById('promote-username').value.trim();
+        if (!targetUsername) {
+            return showAlert('promote-alert', 'Enter a username to promote.', true);
+        }
+
+        const res = await fetch('/admin/promote', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ username: targetUsername })
+        });
+        const data = await res.json();
+        showAlert('promote-alert', data.message, !res.ok);
+        if (res.ok) document.getElementById('promote-username').value = '';
     }
 
-    function logout() {
-        localStorage.removeItem('token');
+    async function logout() {
+        await fetch('/logout', { method: 'POST', credentials: 'same-origin' });
         document.getElementById('dashboard-view').classList.add('hidden');
         document.getElementById('auth-view').classList.remove('hidden');
         document.getElementById('username').value = '';
         document.getElementById('password').value = '';
-        showAlert('auth-alert', 'You have been signed out.', false);
+        showAlert('auth-alert', 'Signed out and session token invalidated on server.', false);
     }
 
     document.addEventListener('keydown', (e) => {
@@ -986,9 +958,8 @@
         }
     });
 
-    if (localStorage.getItem('token')) {
-        loadDashboard();
-    }
+    // Check if an active HttpOnly session cookie already exists on page load
+    loadDashboard(true);
 </script>
 
 </body>
