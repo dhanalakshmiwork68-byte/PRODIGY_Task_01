@@ -51,7 +51,7 @@
             border-radius: 24px;
             overflow: hidden;
             box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.05);
-            animation: fadeUp 0.45s ease-out;
+            animation: fadeUp 0.4s ease-out;
         }
 
         .brand-panel {
@@ -71,18 +71,6 @@
             inset: 0;
             background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
             background-size: 22px 22px;
-            pointer-events: none;
-        }
-
-        .brand-panel::after {
-            content: "";
-            position: absolute;
-            width: 320px;
-            height: 320px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 70%);
-            bottom: -100px;
-            right: -80px;
             pointer-events: none;
         }
 
@@ -265,6 +253,11 @@
             box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.14);
         }
 
+        .input-box input.invalid {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+        }
+
         .toggle-pwd {
             position: absolute;
             right: 12px;
@@ -283,10 +276,22 @@
             color: var(--text-primary);
         }
 
+        .field-error {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--danger);
+            margin-top: 5px;
+            display: none;
+        }
+
+        .field-error.show {
+            display: block;
+        }
+
         .hint-text {
             font-size: 0.74rem;
             color: var(--text-secondary);
-            margin-top: 6px;
+            margin-top: 5px;
             line-height: 1.4;
         }
 
@@ -342,16 +347,17 @@
             font-size: 0.95rem;
             font-weight: 700;
             cursor: pointer;
-            transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+            transition: background 0.2s, opacity 0.2s;
             box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
         }
 
-        .submit-btn:hover {
+        .submit-btn:hover:not(:disabled) {
             background: var(--accent-dark);
         }
 
-        .submit-btn:active {
-            transform: scale(0.99);
+        .submit-btn:disabled, button:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
         }
 
         .alert {
@@ -453,7 +459,7 @@
             transition: background 0.2s;
         }
 
-        .signout-btn:hover {
+        .signout-btn:hover:not(:disabled) {
             background: #fee2e2;
         }
 
@@ -542,8 +548,6 @@
             cursor: pointer;
         }
 
-        .action-btn:hover { opacity: 0.9; }
-
         .promote-form {
             display: flex;
             gap: 10px;
@@ -631,7 +635,7 @@
                         <circle cx="9" cy="7" r="4"></circle>
                     </svg>
                 </div>
-                Server-enforced RBAC &amp; login rate limiting
+                Trusted admin provisioning &amp; login rate limiting
             </div>
         </div>
 
@@ -659,8 +663,9 @@
                         <circle cx="12" cy="7" r="4"></circle>
                     </svg>
                 </span>
-                <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
+                <input type="text" id="username" placeholder="Enter your username" autocomplete="username" oninput="clearFieldError('username')">
             </div>
+            <p class="field-error" id="username-error"></p>
             <p class="hint-text hidden" id="username-hint">3–20 characters: letters, numbers, and underscores only.</p>
         </div>
 
@@ -673,9 +678,10 @@
                         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                     </svg>
                 </span>
-                <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" oninput="updateStrength()">
+                <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" oninput="clearFieldError('password'); updateStrength();">
                 <button type="button" class="toggle-pwd" onclick="togglePassword()">Show</button>
             </div>
+            <p class="field-error" id="password-error"></p>
             <div class="strength-meter hidden" id="strength-meter">
                 <div class="strength-bars">
                     <div class="strength-bar" id="bar-1"></div>
@@ -684,11 +690,11 @@
                 </div>
                 <span class="strength-label" id="strength-label">Weak</span>
             </div>
-            <p class="hint-text hidden" id="password-hint">Min 8 characters with at least 1 uppercase, 1 lowercase, and 1 number.</p>
+            <p class="hint-text hidden" id="password-hint">8–64 characters with at least 1 uppercase, 1 lowercase, and 1 number.</p>
         </div>
 
         <div class="security-note hidden" id="role-security-note">
-            New registrations are automatically assigned the <strong>Standard User</strong> role. Existing administrators can promote accounts after login.
+            New accounts are automatically assigned the <strong>user</strong> role. Admin accounts can only be provisioned via a trusted administrator.
         </div>
 
         <button class="submit-btn" id="submit-btn" onclick="handleAuth()">Sign In</button>
@@ -709,7 +715,7 @@
                 <p id="dash-welcome">Authenticated HttpOnly session active</p>
             </div>
         </div>
-        <button class="signout-btn" onclick="logout()">Sign Out</button>
+        <button class="signout-btn" id="signout-btn" onclick="logout()">Sign Out</button>
     </div>
 
     <div class="dash-body">
@@ -741,7 +747,7 @@
                     <h4>Role-Based Access Control Test</h4>
                     <p class="action-desc">Verify server-side middleware protection on the restricted <code>/admin</code> route.</p>
                 </div>
-                <button class="action-btn" onclick="testAdminRoute()">Test /admin Route</button>
+                <button class="action-btn" id="test-admin-btn" onclick="testAdminRoute()">Test /admin Route</button>
             </div>
             <div class="alert" id="dash-alert"></div>
         </div>
@@ -752,7 +758,7 @@
             <p class="action-desc">Grant administrator privileges to an existing Standard User account.</p>
             <div class="promote-form">
                 <input type="text" id="promote-username" placeholder="Enter username to promote">
-                <button class="promote-btn" onclick="promoteUser()">Promote to Admin</button>
+                <button class="promote-btn" id="promote-btn" onclick="promoteUser()">Promote to Admin</button>
             </div>
             <div class="alert" id="promote-alert"></div>
         </div>
@@ -764,6 +770,25 @@
 
     const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
     const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/;
+
+    function setButtonLoading(btnId, isLoading, loadingText, idleText) {
+        const btn = document.getElementById(btnId);
+        btn.disabled = isLoading;
+        btn.innerText = isLoading ? loadingText : idleText;
+    }
+
+    function setFieldError(field, message) {
+        document.getElementById(field).classList.add('invalid');
+        const errEl = document.getElementById(`${field}-error`);
+        errEl.innerText = message;
+        errEl.classList.add('show');
+    }
+
+    function clearFieldError(field) {
+        document.getElementById(field).classList.remove('invalid');
+        const errEl = document.getElementById(`${field}-error`);
+        errEl.classList.remove('show');
+    }
 
     function setMode(register) {
         isRegisterMode = register;
@@ -780,6 +805,8 @@
         document.getElementById('strength-meter').classList.toggle('hidden', !register);
         document.getElementById('role-security-note').classList.toggle('hidden', !register);
 
+        clearFieldError('username');
+        clearFieldError('password');
         hideAlert('auth-alert');
         if (register) updateStrength();
     }
@@ -844,24 +871,47 @@
         document.getElementById(id).className = 'alert';
     }
 
+    function validateFormInputs(username, password) {
+        let valid = true;
+        clearFieldError('username');
+        clearFieldError('password');
+
+        if (!username) {
+            setFieldError('username', 'Username is required.');
+            valid = false;
+        } else if (!USERNAME_REGEX.test(username)) {
+            setFieldError('username', 'Must be 3–20 letters, numbers, or underscores.');
+            valid = false;
+        }
+
+        if (!password) {
+            setFieldError('password', 'Password is required.');
+            valid = false;
+        } else if (password.length < 8 || password.length > 64) {
+            setFieldError('password', 'Password must be 8–64 characters long.');
+            valid = false;
+        } else if (isRegisterMode && !PASSWORD_REGEX.test(password)) {
+            setFieldError('password', 'Include at least 1 uppercase, 1 lowercase, and 1 number.');
+            valid = false;
+        }
+
+        return valid;
+    }
+
     async function handleAuth() {
+        hideAlert('auth-alert');
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
 
-        if (!username || !password) {
-            return showAlert('auth-alert', 'Please enter both username and password.', true);
-        }
-
-        if (isRegisterMode) {
-            if (!USERNAME_REGEX.test(username)) {
-                return showAlert('auth-alert', 'Username must be 3–20 letters, numbers, or underscores.', true);
-            }
-            if (!PASSWORD_REGEX.test(password)) {
-                return showAlert('auth-alert', 'Password must be 8+ chars with uppercase, lowercase, and a number.', true);
-            }
+        if (!validateFormInputs(username, password)) {
+            return;
         }
 
         const endpoint = isRegisterMode ? '/register' : '/login';
+        const idleText = isRegisterMode ? 'Create Account' : 'Sign In';
+        const loadingText = isRegisterMode ? 'Creating account...' : 'Signing in...';
+
+        setButtonLoading('submit-btn', true, loadingText, idleText);
 
         try {
             const res = await fetch(endpoint, {
@@ -880,10 +930,12 @@
                 setMode(false);
                 showAlert('auth-alert', data.message, false);
             } else {
-                loadDashboard();
+                await loadDashboard();
             }
         } catch (err) {
-            showAlert('auth-alert', 'Cannot reach server. Ensure node server.js is running.', true);
+            showAlert('auth-alert', 'Network error: Unable to reach authentication server.', true);
+        } finally {
+            setButtonLoading('submit-btn', false, loadingText, isRegisterMode ? 'Create Account' : 'Sign In');
         }
     }
 
@@ -921,9 +973,16 @@
     }
 
     async function testAdminRoute() {
-        const res = await fetch('/admin', { credentials: 'same-origin' });
-        const data = await res.json();
-        showAlert('dash-alert', data.message, !res.ok);
+        setButtonLoading('test-admin-btn', true, 'Checking access...', 'Test /admin Route');
+        try {
+            const res = await fetch('/admin', { credentials: 'same-origin' });
+            const data = await res.json();
+            showAlert('dash-alert', data.message, !res.ok);
+        } catch (err) {
+            showAlert('dash-alert', 'Network error while testing admin route.', true);
+        } finally {
+            setButtonLoading('test-admin-btn', false, 'Checking access...', 'Test /admin Route');
+        }
     }
 
     async function promoteUser() {
@@ -932,24 +991,36 @@
             return showAlert('promote-alert', 'Enter a username to promote.', true);
         }
 
-        const res = await fetch('/admin/promote', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
-            body: JSON.stringify({ username: targetUsername })
-        });
-        const data = await res.json();
-        showAlert('promote-alert', data.message, !res.ok);
-        if (res.ok) document.getElementById('promote-username').value = '';
+        setButtonLoading('promote-btn', true, 'Promoting...', 'Promote to Admin');
+        try {
+            const res = await fetch('/admin/promote', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ username: targetUsername })
+            });
+            const data = await res.json();
+            showAlert('promote-alert', data.message, !res.ok);
+            if (res.ok) document.getElementById('promote-username').value = '';
+        } catch (err) {
+            showAlert('promote-alert', 'Network error while promoting user.', true);
+        } finally {
+            setButtonLoading('promote-btn', false, 'Promoting...', 'Promote to Admin');
+        }
     }
 
     async function logout() {
-        await fetch('/logout', { method: 'POST', credentials: 'same-origin' });
-        document.getElementById('dashboard-view').classList.add('hidden');
-        document.getElementById('auth-view').classList.remove('hidden');
-        document.getElementById('username').value = '';
-        document.getElementById('password').value = '';
-        showAlert('auth-alert', 'Signed out and session token invalidated on server.', false);
+        setButtonLoading('signout-btn', true, 'Signing out...', 'Sign Out');
+        try {
+            await fetch('/logout', { method: 'POST', credentials: 'same-origin' });
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('auth-view').classList.remove('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            showAlert('auth-alert', 'Signed out and session token invalidated on server.', false);
+        } finally {
+            setButtonLoading('signout-btn', false, 'Signing out...', 'Sign Out');
+        }
     }
 
     document.addEventListener('keydown', (e) => {
@@ -958,7 +1029,6 @@
         }
     });
 
-    // Check if an active HttpOnly session cookie already exists on page load
     loadDashboard(true);
 </script>
 

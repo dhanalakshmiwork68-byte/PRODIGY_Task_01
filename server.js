@@ -7,8 +7,12 @@ const sqlite3 = require('sqlite3').verbose();
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 
-if (!process.env.JWT_SECRET) {
-    console.error('FATAL: JWT_SECRET is not defined in .env');
+// 1. Validate JWT configuration at startup
+const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
+
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+    console.error('FATAL: JWT_SECRET must be set in .env and be at least 32 characters long.');
     process.exit(1);
 }
 
@@ -17,7 +21,7 @@ app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
 app.use(express.static('public'));
 
-// Basic security headers
+// Security headers
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
@@ -33,8 +37,8 @@ const db = new sqlite3.Database('./users.db', (err) => {
     }
 });
 
-// Initialize tables and seed a default Admin account
-db.serialize(async () => {
+// Initialize tables
+db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT UNIQUE NOT NULL,
@@ -46,71 +50,65 @@ db.serialize(async () => {
         jti TEXT PRIMARY KEY,
         expires_at INTEGER NOT NULL
     )`);
-
-    // Seed initial admin if none exists (credentials configurable via .env)
-    const adminUser = process.env.ADMIN_USER || 'admin';
-    const adminPass = process.env.ADMIN_PASS || 'Admin@1234';
-
-    db.get(`SELECT id FROM users WHERE role = 'admin' LIMIT 1`, async (err, row) => {
-        if (!err && !row) {
-            const hashed = await bcrypt.hash(adminPass, 12);
-            db.run(
-                `INSERT OR IGNORE INTO users (username, password, role) VALUES (?, ?, 'admin')`,
-                [adminUser, hashed],
-                () => console.log(`Seeded default admin account -> username: "${adminUser}"`)
-            );
-        }
-    });
 });
 
-// Validation helpers
+// Validation rules applied to both registration and login
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/;
 
-function validateCredentials(username, password) {
-    if (typeof username !== 'string' || !USERNAME_REGEX.test(username)) {
-        return 'Username must be 3–20 characters (letters, numbers, or underscores only).';
+function validateAuthInput(username, password, isRegistration = false) {
+    if (typeof username !== 'string' || typeof password !== 'string') {
+        return 'Username and password must be valid text strings.';
     }
-    if (typeof password !== 'string' || !PASSWORD_REGEX.test(password)) {
-        return 'Password must be 8–64 characters with at least 1 uppercase letter, 1 lowercase letter, and 1 number.';
+    const trimmedUser = username.trim();
+    if (!trimmedUser || !password) {
+        return 'Username and password are required.';
+    }
+    if (!USERNAME_REGEX.test(trimmedUser)) {
+        return 'Username must be 3–20 characters and contain only letters, numbers, or underscores.';
+    }
+    if (password.length < 8 || password.length > 64) {
+        return 'Password must be between 8 and 64 characters.';
+    }
+    if (isRegistration && !PASSWORD_REGEX.test(password)) {
+        return 'Password must include at least 1 uppercase letter, 1 lowercase letter, and 1 number.';
     }
     return null;
 }
 
-// Rate limiter: blocks brute-force failed login attempts
+// Rate limiter: blocks repeated failed login attempts
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 5, // 5 failed attempts per window
+    max: 5,
     skipSuccessfulRequests: true,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { message: 'Too many failed login attempts. Please try again in 15 minutes.' }
+    message: { message: 'Too many failed login attempts. Please try again after 15 minutes.' }
 });
 
-// REGISTER ROUTE (Strictly enforces 'user' role to prevent privilege escalation)
+// REGISTER ROUTE — Always assigns default 'user' role
 app.post('/register', async (req, res, next) => {
     try {
-        const username = (req.body.username || '').trim();
-        const password = req.body.password || '';
-
-        const validationError = validateCredentials(username, password);
+        const { username, password } = req.body || {};
+        const validationError = validateAuthInput(username, password, true);
         if (validationError) {
             return res.status(400).json({ message: validationError });
         }
 
+        const cleanUsername = username.trim();
         const hashedPassword = await bcrypt.hash(password, 12);
 
-        // Role is hardcoded to 'user'—any client-supplied role is ignored
+        // Role is strictly enforced as 'user' on the server
         const sql = `INSERT INTO users (username, password, role) VALUES (?, ?, 'user')`;
-        db.run(sql, [username, hashedPassword], function (err) {
+        db.run(sql, [cleanUsername, hashedPassword], function (err) {
             if (err) {
                 if (err.message.includes('UNIQUE')) {
-                    return res.status(409).json({ message: 'Username is already taken.' });
+                    return res.status(409).json({ message: 'That username is already taken. Please choose another.' });
                 }
                 return next(err);
             }
             res.status(201).json({
-                message: 'Account registered successfully with Standard User privileges.'
+                message: 'Registration successful! Your account was created with the default user role.'
             });
         });
     } catch (error) {
@@ -118,16 +116,17 @@ app.post('/register', async (req, res, next) => {
     }
 });
 
-// LOGIN ROUTE (Rate-limited + issues HttpOnly JWT cookie with unique jti)
+// LOGIN ROUTE — Validates input, rate-limits failures, issues HttpOnly JWT cookie
 app.post('/login', loginLimiter, (req, res, next) => {
-    const username = (req.body.username || '').trim();
-    const password = req.body.password || '';
-
-    if (!username || !password) {
-        return res.status(400).json({ message: 'Username and password are required.' });
+    const { username, password } = req.body || {};
+    const validationError = validateAuthInput(username, password, false);
+    if (validationError) {
+        return res.status(400).json({ message: validationError });
     }
 
-    db.get(`SELECT * FROM users WHERE username = ?`, [username], async (err, user) => {
+    const cleanUsername = username.trim();
+
+    db.get(`SELECT * FROM users WHERE username = ?`, [cleanUsername], async (err, user) => {
         try {
             if (err) return next(err);
 
@@ -143,8 +142,8 @@ app.post('/login', loginLimiter, (req, res, next) => {
             const jti = crypto.randomUUID();
             const token = jwt.sign(
                 { id: user.id, username: user.username, role: user.role, jti },
-                process.env.JWT_SECRET,
-                { expiresIn: '1h' }
+                JWT_SECRET,
+                { expiresIn: JWT_EXPIRES_IN }
             );
 
             res.cookie('token', token, {
@@ -164,15 +163,14 @@ app.post('/login', loginLimiter, (req, res, next) => {
     });
 });
 
-// LOGOUT ROUTE (Revokes JWT in SQLite blocklist and clears HttpOnly cookie)
+// LOGOUT ROUTE — Revokes JWT ID in SQLite blocklist and clears HttpOnly cookie
 app.post('/logout', (req, res) => {
     const token = req.cookies?.token || extractBearerToken(req);
 
     if (token) {
         try {
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            const decoded = jwt.verify(token, JWT_SECRET);
             if (decoded.jti && decoded.exp) {
-                // Clean expired entries and record current jti as revoked
                 const nowSec = Math.floor(Date.now() / 1000);
                 db.run(`DELETE FROM revoked_tokens WHERE expires_at < ?`, [nowSec]);
                 db.run(
@@ -181,12 +179,12 @@ app.post('/logout', (req, res) => {
                 );
             }
         } catch (_) {
-            // Token already invalid or expired; proceed to clear cookie
+            // Token already invalid/expired; clear cookie anyway
         }
     }
 
     res.clearCookie('token', { httpOnly: true, sameSite: 'strict' });
-    res.json({ message: 'Logged out and session token invalidated.' });
+    res.json({ message: 'Logged out successfully. Your session token has been invalidated.' });
 });
 
 function extractBearerToken(req) {
@@ -194,23 +192,23 @@ function extractBearerToken(req) {
     return authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
 }
 
-// MIDDLEWARE 1: Authenticate JWT & check revocation blocklist
+// MIDDLEWARE 1: Verify JWT & reject revoked tokens
 function authenticateToken(req, res, next) {
     const token = req.cookies?.token || extractBearerToken(req);
 
     if (!token) {
-        return res.status(401).json({ message: 'Access denied. Authentication required.' });
+        return res.status(401).json({ message: 'Access denied. Please sign in to continue.' });
     }
 
-    jwt.verify(token, process.env.JWT_SECRET, (err, decodedUser) => {
+    jwt.verify(token, JWT_SECRET, (err, decodedUser) => {
         if (err) {
-            return res.status(401).json({ message: 'Invalid or expired session token.' });
+            return res.status(401).json({ message: 'Session expired or invalid. Please sign in again.' });
         }
 
         db.get(`SELECT jti FROM revoked_tokens WHERE jti = ?`, [decodedUser.jti], (dbErr, revoked) => {
             if (dbErr) return next(dbErr);
             if (revoked) {
-                return res.status(401).json({ message: 'Session has been invalidated. Please sign in again.' });
+                return res.status(401).json({ message: 'This session has been logged out. Please sign in again.' });
             }
             req.user = decodedUser;
             next();
@@ -218,17 +216,17 @@ function authenticateToken(req, res, next) {
     });
 }
 
-// MIDDLEWARE 2: Authorize Role
+// MIDDLEWARE 2: Enforce Role-Based Access Control
 function authorizeRole(requiredRole) {
     return (req, res, next) => {
         if (!req.user || req.user.role !== requiredRole) {
-            return res.status(403).json({ message: 'Forbidden: Administrator privileges required.' });
+            return res.status(403).json({ message: 'Forbidden: Administrator privileges are required.' });
         }
         next();
     };
 }
 
-// PROTECTED DASHBOARD ROUTE
+// PROTECTED USER DASHBOARD
 app.get('/dashboard', authenticateToken, (req, res) => {
     res.json({
         message: `Welcome back, ${req.user.username}!`,
@@ -239,16 +237,16 @@ app.get('/dashboard', authenticateToken, (req, res) => {
     });
 });
 
-// PROTECTED ADMIN ROUTE
+// PROTECTED ADMIN PANEL
 app.get('/admin', authenticateToken, authorizeRole('admin'), (req, res) => {
     res.json({ message: 'Access granted: Welcome to the restricted Admin Panel.' });
 });
 
-// ADMIN-ONLY USER ROLE PROMOTION ROUTE
+// ADMIN-ONLY PROMOTION ENDPOINT
 app.patch('/admin/promote', authenticateToken, authorizeRole('admin'), (req, res, next) => {
-    const targetUsername = (req.body.username || '').trim();
-    if (!targetUsername) {
-        return res.status(400).json({ message: 'Target username is required.' });
+    const targetUsername = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+    if (!USERNAME_REGEX.test(targetUsername)) {
+        return res.status(400).json({ message: 'Please provide a valid username (3–20 alphanumeric/underscore characters).' });
     }
 
     db.run(
@@ -257,22 +255,25 @@ app.patch('/admin/promote', authenticateToken, authorizeRole('admin'), (req, res
         function (err) {
             if (err) return next(err);
             if (this.changes === 0) {
-                return res.status(404).json({ message: `User "${targetUsername}" not found.` });
+                return res.status(404).json({ message: `User "${targetUsername}" was not found.` });
             }
             res.json({ message: `User "${targetUsername}" has been promoted to Administrator.` });
         }
     );
 });
 
-// 404 Handler for unknown routes
+// 404 Handler
 app.use((req, res) => {
-    res.status(404).json({ message: 'Endpoint not found.' });
+    res.status(404).json({ message: 'Requested endpoint not found.' });
 });
 
-// Centralized Error Handling Middleware
+// Centralized Error Handler (catches malformed JSON and internal errors safely)
 app.use((err, req, res, next) => {
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+        return res.status(400).json({ message: 'Invalid JSON request body.' });
+    }
     console.error('Unhandled Server Error:', err.message);
-    res.status(500).json({ message: 'An unexpected internal server error occurred.' });
+    res.status(500).json({ message: 'An unexpected server error occurred. Please try again later.' });
 });
 
 const PORT = process.env.PORT || 3000;
