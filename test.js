@@ -1,10 +1,18 @@
+require('dotenv').config();
 const assert = require('assert');
 const { execFileSync } = require('child_process');
 const app = require('./server');
 
 async function runSecurityTests() {
-    // Provision trusted admin via CLI script before starting server
-    execFileSync('node', ['create-admin.js', 'admin', 'Admin@1234']);
+    const adminUser = process.env.ADMIN_USER;
+    const adminPass = process.env.ADMIN_PASS;
+
+    if (!adminUser || !adminPass) {
+        throw new Error('ADMIN_USER and ADMIN_PASS must be configured in .env before running tests.');
+    }
+
+    // Provision trusted admin using environment variables
+    execFileSync('node', ['create-admin.js'], { stdio: 'inherit' });
 
     const server = app.listen(0);
     const port = server.address().port;
@@ -12,7 +20,7 @@ async function runSecurityTests() {
     const testUser = `user_${Date.now()}`;
 
     try {
-        console.log('Running security, validation & RBAC test suite...\n');
+        console.log('\nRunning security, validation & RBAC test suite...\n');
 
         // 1. Unauthenticated dashboard access -> 401
         let res = await fetch(`${baseUrl}/dashboard`);
@@ -54,7 +62,6 @@ async function runSecurityTests() {
         assert.strictEqual(res.status, 409);
         console.log('4. [PASS] Duplicate username handled gracefully (409)');
 
-        // Login as standard user and verify role claim
         res = await fetch(`${baseUrl}/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -73,11 +80,11 @@ async function runSecurityTests() {
         assert.strictEqual(res.status, 403);
         console.log('6. [PASS] Standard user blocked from /admin (403)');
 
-        // 7. Trusted Admin accessing /admin -> 200
+        // 7. Environment-provisioned Admin accessing /admin -> 200
         res = await fetch(`${baseUrl}/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: 'admin', password: 'Admin@1234' })
+            body: JSON.stringify({ username: adminUser, password: adminPass })
         });
         assert.strictEqual(res.status, 200);
         const adminCookie = res.headers.get('set-cookie').split(';')[0];
@@ -86,7 +93,7 @@ async function runSecurityTests() {
             headers: { Cookie: adminCookie }
         });
         assert.strictEqual(res.status, 200);
-        console.log('7. [PASS] Trusted Admin granted access to /admin (200)');
+        console.log('7. [PASS] Environment-configured Admin granted access to /admin (200)');
 
         // 8. Logout invalidates JWT on server -> replaying cookie returns 401
         res = await fetch(`${baseUrl}/logout`, {

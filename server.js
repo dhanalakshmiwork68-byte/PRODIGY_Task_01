@@ -7,7 +7,7 @@ const sqlite3 = require('sqlite3').verbose();
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 
-// 1. Validate JWT configuration at startup
+// Validate JWT configuration at startup
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
 
@@ -37,7 +37,7 @@ const db = new sqlite3.Database('./users.db', (err) => {
     }
 });
 
-// Initialize tables
+// Initialize tables (no default admin fallback credentials)
 db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,7 +52,7 @@ db.serialize(() => {
     )`);
 });
 
-// Validation rules applied to both registration and login
+// Validation rules for both registration and login
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/;
 
@@ -78,7 +78,7 @@ function validateAuthInput(username, password, isRegistration = false) {
 
 // Rate limiter: blocks repeated failed login attempts
 const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
+    windowMs: 15 * 60 * 1000,
     max: 5,
     skipSuccessfulRequests: true,
     standardHeaders: true,
@@ -98,7 +98,6 @@ app.post('/register', async (req, res, next) => {
         const cleanUsername = username.trim();
         const hashedPassword = await bcrypt.hash(password, 12);
 
-        // Role is strictly enforced as 'user' on the server
         const sql = `INSERT INTO users (username, password, role) VALUES (?, ?, 'user')`;
         db.run(sql, [cleanUsername, hashedPassword], function (err) {
             if (err) {
@@ -150,7 +149,7 @@ app.post('/login', loginLimiter, (req, res, next) => {
                 httpOnly: true,
                 sameSite: 'strict',
                 secure: process.env.NODE_ENV === 'production',
-                maxAge: 60 * 60 * 1000 // 1 hour
+                maxAge: 60 * 60 * 1000
             });
 
             res.json({
@@ -267,7 +266,7 @@ app.use((req, res) => {
     res.status(404).json({ message: 'Requested endpoint not found.' });
 });
 
-// Centralized Error Handler (catches malformed JSON and internal errors safely)
+// Centralized Error Handler
 app.use((err, req, res, next) => {
     if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
         return res.status(400).json({ message: 'Invalid JSON request body.' });
