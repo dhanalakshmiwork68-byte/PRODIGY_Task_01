@@ -241,27 +241,48 @@ app.post('/login', loginLimiter, (req, res, next) => {
 });
 
 // LOGOUT ROUTE — Revokes JWT ID in SQLite blocklist and clears HttpOnly cookie with matching options
-app.post('/logout', (req, res) => {
+// LOGOUT ROUTE — Verifies SQLite token revocation succeeds before clearing cookie and responding
+app.post('/logout', (req, res, next) => {
     const token = req.cookies?.token || extractBearerToken(req);
 
-    if (token) {
-        try {
-            const decoded = jwt.verify(token, JWT_SECRET);
-            if (decoded.jti && decoded.exp) {
-                const nowSec = Math.floor(Date.now() / 1000);
-                db.run(`DELETE FROM revoked_tokens WHERE expires_at < ?`, [nowSec]);
-                db.run(
-                    `INSERT OR IGNORE INTO revoked_tokens (jti, expires_at) VALUES (?, ?)`,
-                    [decoded.jti, decoded.exp]
-                );
-            }
-        } catch (_) {
-            // Token already invalid or expired; clear cookie anyway
-        }
+    if (!token) {
+        res.clearCookie('token', COOKIE_OPTIONS);
+        return res.json({ message: 'Logged out successfully.' });
     }
 
-    res.clearCookie('token', COOKIE_OPTIONS);
-    res.json({ message: 'Logged out successfully. Your session token has been invalidated.' });
+    let decoded;
+    try {
+        decoded = jwt.verify(token, JWT_SECRET);
+    } catch (_) {
+        res.clearCookie('token', COOKIE_OPTIONS);
+        return res.json({ message: 'Logged out successfully.' });
+    }
+
+    if (!decoded.jti || !decoded.exp) {
+        res.clearCookie('token', COOKIE_OPTIONS);
+        return res.json({ message: 'Logged out successfully.' });
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    db.serialize(() => {
+        db.run(`DELETE FROM revoked_tokens WHERE expires_at < ?`, [nowSec], (cleanupErr) => {
+            if (cleanupErr) {
+                console.error('Failed to prune expired revoked tokens:', cleanupErr.message);
+            }
+        });
+
+        db.run(
+            `INSERT OR IGNORE INTO revoked_tokens (jti, expires_at) VALUES (?, ?)`,
+            [decoded.jti, decoded.exp],
+            function (err) {
+                if (err) {
+                    return next(err);
+                }
+                res.clearCookie('token', COOKIE_OPTIONS);
+                res.json({ message: 'Logged out successfully. Your session token has been invalidated.' });
+            }
+        );
+    });
 });
 
 function extractBearerToken(req) {
