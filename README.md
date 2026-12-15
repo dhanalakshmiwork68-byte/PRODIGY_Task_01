@@ -37,7 +37,7 @@ PRODIGY_Task_01/
 ## Installation & Setup
 1. **Clone the repository and install dependencies:**
    ```bash
-   git clone [https://github.com/](https://github.com/)dhanalakshmiwork68-byte/PRODIGY_Task_01.git
+   git clone https://github.com/dhanalakshmiwork68-byte/PRODIGY_Task_01.git
    cd PRODIGY_Task_01
    npm install
    ```
