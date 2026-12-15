@@ -1,14 +1,14 @@
 {
   "name": "secure-auth-app",
   "version": "1.0.0",
-  "description": "",
+  "description": "Full-stack user authentication and RBAC system with Node.js, Express, SQLite, HttpOnly JWT cookies, CSRF protection, Helmet, and token revocation.",
   "main": "index.js",
   "scripts": {
     "test": "node test.js",
     "start": "node server.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Dhanalakshmi (dhanalakshmiwork68-byte)",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
@@ -17,6 +17,7 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "sqlite3": "^6.0.1"
   }

@@ -607,7 +607,7 @@
                 VaultAuth
             </div>
             <h1 class="brand-headline">Security hardened from the ground up.</h1>
-            <p class="brand-subtext">Full-stack authentication with Bcrypt hashing, HttpOnly JWT cookies, server-side logout revocation, and strict RBAC.</p>
+            <p class="brand-subtext">Full-stack authentication with Bcrypt hashing, HttpOnly JWT cookies, CSRF protection, server-side logout revocation, and strict RBAC.</p>
         </div>
 
         <div class="brand-features">
@@ -635,7 +635,7 @@
                         <circle cx="9" cy="7" r="4"></circle>
                     </svg>
                 </div>
-                Trusted admin provisioning &amp; login rate limiting
+                CSRF protection &amp; login rate limiting
             </div>
         </div>
 
@@ -916,7 +916,10 @@
         try {
             const res = await fetch(endpoint, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
                 credentials: 'same-origin',
                 body: JSON.stringify({ username, password })
             });
@@ -995,7 +998,10 @@
         try {
             const res = await fetch('/admin/promote', {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
                 credentials: 'same-origin',
                 body: JSON.stringify({ username: targetUsername })
             });
@@ -1012,7 +1018,13 @@
     async function logout() {
         setButtonLoading('signout-btn', true, 'Signing out...', 'Sign Out');
         try {
-            await fetch('/logout', { method: 'POST', credentials: 'same-origin' });
+            await fetch('/logout', {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin'
+            });
             document.getElementById('dashboard-view').classList.add('hidden');
             document.getElementById('auth-view').classList.remove('hidden');
             document.getElementById('username').value = '';

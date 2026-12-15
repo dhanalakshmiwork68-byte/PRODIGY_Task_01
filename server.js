@@ -1,6 +1,7 @@
 require('dotenv').config();
 const crypto = require('crypto');
 const express = require('express');
+const helmet = require('helmet');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const sqlite3 = require('sqlite3').verbose();
@@ -16,41 +17,120 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
     process.exit(1);
 }
 
+// Convert duration strings (e.g., "1h", "30m", "3600s") to milliseconds so JWT and cookie expiry stay aligned
+function parseExpiryToMs(expiry) {
+    if (typeof expiry === 'number' && expiry > 0) return expiry * 1000;
+    const match = String(expiry).trim().match(/^(\d+)([smhd])$/i);
+    if (!match) {
+        console.error('FATAL: JWT_EXPIRES_IN must use format like "30m", "1h", or "7d".');
+        process.exit(1);
+    }
+    const value = Number(match[1]);
+    const multipliers = { s: 1000, m: 60 * 1000, h: 60 * 60 * 1000, d: 24 * 60 * 60 * 1000 };
+    return value * multipliers[match[2].toLowerCase()];
+}
+
+const TOKEN_MAX_AGE_MS = parseExpiryToMs(JWT_EXPIRES_IN);
+
+// Shared cookie attributes used identically on login and logout
+const COOKIE_OPTIONS = {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/'
+};
+
 const app = express();
+
+// Security headers via Helmet
+app.use(
+    helmet({
+        contentSecurityPolicy: {
+            directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'", "'unsafe-inline'"],
+                scriptSrcAttr: ["'unsafe-inline'"],
+                styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+                fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+                imgSrc: ["'self'", 'data:'],
+                connectSrc: ["'self'"],
+                frameAncestors: ["'none'"]
+            }
+        }
+    })
+);
+
 app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
 app.use(express.static('public'));
 
-// Security headers
-app.use((req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
-    next();
-});
+// CSRF Protection: SameSite=Strict cookie + same-origin check + custom header requirement on mutations
+function csrfProtection(req, res, next) {
+    const safeMethods = ['GET', 'HEAD', 'OPTIONS'];
+    if (safeMethods.includes(req.method)) {
+        return next();
+    }
 
-// Connect to SQLite database
+    const origin = req.get('origin');
+    const host = req.get('host');
+    if (origin) {
+        try {
+            const originHost = new URL(origin).host;
+            if (originHost !== host) {
+                return res.status(403).json({ message: 'CSRF validation failed: cross-origin request blocked.' });
+            }
+        } catch (_) {
+            return res.status(403).json({ message: 'CSRF validation failed: invalid Origin header.' });
+        }
+    }
+
+    if (req.get('x-requested-with') !== 'XMLHttpRequest') {
+        return res.status(403).json({ message: 'CSRF validation failed: missing required request header.' });
+    }
+
+    next();
+}
+
+app.use(csrfProtection);
+
+// Connect to SQLite database and initialize schema before accepting traffic
 const db = new sqlite3.Database('./users.db', (err) => {
     if (err) {
         console.error('Database connection error:', err.message);
-    } else {
-        console.log('Connected to the SQLite database.');
+        process.exit(1);
     }
 });
 
-// Initialize tables (no default admin fallback credentials)
-db.serialize(() => {
-    db.run(`CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'user'
-    )`);
+function initDatabase() {
+    return new Promise((resolve, reject) => {
+        db.serialize(() => {
+            db.run(
+                `CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT NULL,
+                    password TEXT NOT NULL,
+                    role TEXT NOT NULL DEFAULT 'user'
+                )`,
+                (err) => {
+                    if (err) return reject(err);
+                }
+            );
 
-    db.run(`CREATE TABLE IF NOT EXISTS revoked_tokens (
-        jti TEXT PRIMARY KEY,
-        expires_at INTEGER NOT NULL
-    )`);
-});
+            db.run(
+                `CREATE TABLE IF NOT EXISTS revoked_tokens (
+                    jti TEXT PRIMARY KEY,
+                    expires_at INTEGER NOT NULL
+                )`,
+                (err) => {
+                    if (err) return reject(err);
+                    resolve();
+                }
+            );
+        });
+    });
+}
+
+app.ready = initDatabase();
 
 // Validation rules for both registration and login
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
@@ -146,10 +226,8 @@ app.post('/login', loginLimiter, (req, res, next) => {
             );
 
             res.cookie('token', token, {
-                httpOnly: true,
-                sameSite: 'strict',
-                secure: process.env.NODE_ENV === 'production',
-                maxAge: 60 * 60 * 1000
+                ...COOKIE_OPTIONS,
+                maxAge: TOKEN_MAX_AGE_MS
             });
 
             res.json({
@@ -162,7 +240,7 @@ app.post('/login', loginLimiter, (req, res, next) => {
     });
 });
 
-// LOGOUT ROUTE — Revokes JWT ID in SQLite blocklist and clears HttpOnly cookie
+// LOGOUT ROUTE — Revokes JWT ID in SQLite blocklist and clears HttpOnly cookie with matching options
 app.post('/logout', (req, res) => {
     const token = req.cookies?.token || extractBearerToken(req);
 
@@ -178,11 +256,11 @@ app.post('/logout', (req, res) => {
                 );
             }
         } catch (_) {
-            // Token already invalid/expired; clear cookie anyway
+            // Token already invalid or expired; clear cookie anyway
         }
     }
 
-    res.clearCookie('token', { httpOnly: true, sameSite: 'strict' });
+    res.clearCookie('token', COOKIE_OPTIONS);
     res.json({ message: 'Logged out successfully. Your session token has been invalidated.' });
 });
 
@@ -277,9 +355,17 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
-    app.listen(PORT, () => {
-        console.log(`Server running on http://localhost:${PORT}`);
-    });
+    app.ready
+        .then(() => {
+            console.log('Connected to SQLite database and verified schema.');
+            app.listen(PORT, () => {
+                console.log(`Server running on http://localhost:${PORT}`);
+            });
+        })
+        .catch((err) => {
+            console.error('FATAL: Failed to initialize SQLite tables:', err.message);
+            process.exit(1);
+        });
 }
 
 module.exports = app;
